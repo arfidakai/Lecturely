@@ -2,11 +2,12 @@
 -- Run this SQL in Supabase SQL Editor
 
 -- Enable UUID extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Use pgcrypto for UUID generation on Supabase
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Subjects table
-CREATE TABLE subjects (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS subjects (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   color TEXT NOT NULL,
@@ -16,8 +17,8 @@ CREATE TABLE subjects (
 );
 
 -- Recordings table
-CREATE TABLE recordings (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS recordings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
   title TEXT,
@@ -30,8 +31,8 @@ CREATE TABLE recordings (
 );
 
 -- Transcriptions table
-CREATE TABLE transcriptions (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS transcriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   recording_id UUID REFERENCES recordings(id) ON DELETE CASCADE,
   text TEXT NOT NULL,
   timestamp INTEGER NOT NULL,
@@ -40,16 +41,16 @@ CREATE TABLE transcriptions (
 );
 
 -- Summaries table
-CREATE TABLE summaries (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS summaries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   recording_id UUID REFERENCES recordings(id) ON DELETE CASCADE,
   content TEXT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- Reminders table
-CREATE TABLE reminders (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS reminders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   recording_id UUID REFERENCES recordings(id) ON DELETE CASCADE,
   reminder_time TIMESTAMP WITH TIME ZONE NOT NULL,
@@ -65,123 +66,140 @@ ALTER TABLE summaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reminders ENABLE ROW LEVEL SECURITY;
 
 -- Create policies for subjects
-CREATE POLICY "Users can view their own subjects" 
-  ON subjects FOR SELECT 
+DROP POLICY IF EXISTS "Users can view their own subjects" ON subjects;
+CREATE POLICY "Users can view their own subjects"
+  ON subjects FOR SELECT
   USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can create their own subjects" 
-  ON subjects FOR INSERT 
+DROP POLICY IF EXISTS "Users can create their own subjects" ON subjects;
+CREATE POLICY "Users can create their own subjects"
+  ON subjects FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can update their own subjects" 
-  ON subjects FOR UPDATE 
+DROP POLICY IF EXISTS "Users can update their own subjects" ON subjects;
+CREATE POLICY "Users can update their own subjects"
+  ON subjects FOR UPDATE
   USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can delete their own subjects" 
-  ON subjects FOR DELETE 
+DROP POLICY IF EXISTS "Users can delete their own subjects" ON subjects;
+CREATE POLICY "Users can delete their own subjects"
+  ON subjects FOR DELETE
   USING (auth.uid() = user_id);
 
 -- Create policies for recordings
-CREATE POLICY "Users can view their own recordings" 
-  ON recordings FOR SELECT 
+DROP POLICY IF EXISTS "Users can view their own recordings" ON recordings;
+CREATE POLICY "Users can view their own recordings"
+  ON recordings FOR SELECT
   USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can create their own recordings" 
-  ON recordings FOR INSERT 
+DROP POLICY IF EXISTS "Users can create their own recordings" ON recordings;
+CREATE POLICY "Users can create their own recordings"
+  ON recordings FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can update their own recordings" 
-  ON recordings FOR UPDATE 
+DROP POLICY IF EXISTS "Users can update their own recordings" ON recordings;
+CREATE POLICY "Users can update their own recordings"
+  ON recordings FOR UPDATE
   USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can delete their own recordings" 
-  ON recordings FOR DELETE 
+DROP POLICY IF EXISTS "Users can delete their own recordings" ON recordings;
+CREATE POLICY "Users can delete their own recordings"
+  ON recordings FOR DELETE
   USING (auth.uid() = user_id);
 
 -- Create policies for transcriptions (through recordings)
-CREATE POLICY "Users can view transcriptions of their recordings" 
-  ON transcriptions FOR SELECT 
+DROP POLICY IF EXISTS "Users can view transcriptions of their recordings" ON transcriptions;
+CREATE POLICY "Users can view transcriptions of their recordings"
+  ON transcriptions FOR SELECT
   USING (
     EXISTS (
-      SELECT 1 FROM recordings 
-      WHERE recordings.id = transcriptions.recording_id 
+      SELECT 1 FROM recordings
+      WHERE recordings.id = transcriptions.recording_id
       AND recordings.user_id = auth.uid()
     )
   );
 
-CREATE POLICY "Users can create transcriptions for their recordings" 
-  ON transcriptions FOR INSERT 
+DROP POLICY IF EXISTS "Users can create transcriptions for their recordings" ON transcriptions;
+CREATE POLICY "Users can create transcriptions for their recordings"
+  ON transcriptions FOR INSERT
   WITH CHECK (
     EXISTS (
-      SELECT 1 FROM recordings 
-      WHERE recordings.id = transcriptions.recording_id 
+      SELECT 1 FROM recordings
+      WHERE recordings.id = transcriptions.recording_id
       AND recordings.user_id = auth.uid()
     )
   );
 
-CREATE POLICY "Users can update transcriptions of their recordings" 
-  ON transcriptions FOR UPDATE 
+DROP POLICY IF EXISTS "Users can update transcriptions of their recordings" ON transcriptions;
+CREATE POLICY "Users can update transcriptions of their recordings"
+  ON transcriptions FOR UPDATE
   USING (
     EXISTS (
-      SELECT 1 FROM recordings 
-      WHERE recordings.id = transcriptions.recording_id 
+      SELECT 1 FROM recordings
+      WHERE recordings.id = transcriptions.recording_id
       AND recordings.user_id = auth.uid()
     )
   );
 
-CREATE POLICY "Users can delete transcriptions of their recordings" 
-  ON transcriptions FOR DELETE 
+DROP POLICY IF EXISTS "Users can delete transcriptions of their recordings" ON transcriptions;
+CREATE POLICY "Users can delete transcriptions of their recordings"
+  ON transcriptions FOR DELETE
   USING (
     EXISTS (
-      SELECT 1 FROM recordings 
-      WHERE recordings.id = transcriptions.recording_id 
+      SELECT 1 FROM recordings
+      WHERE recordings.id = transcriptions.recording_id
       AND recordings.user_id = auth.uid()
     )
   );
 
 -- Similar policies for summaries
-CREATE POLICY "Users can view summaries of their recordings" 
-  ON summaries FOR SELECT 
+DROP POLICY IF EXISTS "Users can view summaries of their recordings" ON summaries;
+CREATE POLICY "Users can view summaries of their recordings"
+  ON summaries FOR SELECT
   USING (
     EXISTS (
-      SELECT 1 FROM recordings 
-      WHERE recordings.id = summaries.recording_id 
+      SELECT 1 FROM recordings
+      WHERE recordings.id = summaries.recording_id
       AND recordings.user_id = auth.uid()
     )
   );
 
-CREATE POLICY "Users can create summaries for their recordings" 
-  ON summaries FOR INSERT 
+DROP POLICY IF EXISTS "Users can create summaries for their recordings" ON summaries;
+CREATE POLICY "Users can create summaries for their recordings"
+  ON summaries FOR INSERT
   WITH CHECK (
     EXISTS (
-      SELECT 1 FROM recordings 
-      WHERE recordings.id = summaries.recording_id 
+      SELECT 1 FROM recordings
+      WHERE recordings.id = summaries.recording_id
       AND recordings.user_id = auth.uid()
     )
   );
 
 -- Policies for reminders
-CREATE POLICY "Users can view their own reminders" 
-  ON reminders FOR SELECT 
+DROP POLICY IF EXISTS "Users can view their own reminders" ON reminders;
+CREATE POLICY "Users can view their own reminders"
+  ON reminders FOR SELECT
   USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can create their own reminders" 
-  ON reminders FOR INSERT 
+DROP POLICY IF EXISTS "Users can create their own reminders" ON reminders;
+CREATE POLICY "Users can create their own reminders"
+  ON reminders FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can delete their own reminders" 
-  ON reminders FOR DELETE 
+DROP POLICY IF EXISTS "Users can delete their own reminders" ON reminders;
+CREATE POLICY "Users can delete their own reminders"
+  ON reminders FOR DELETE
   USING (auth.uid() = user_id);
 
 -- Create indexes for better performance
-CREATE INDEX idx_subjects_user_id ON subjects(user_id);
-CREATE INDEX idx_recordings_user_id ON recordings(user_id);
-CREATE INDEX idx_recordings_subject_id ON recordings(subject_id);
-CREATE INDEX idx_recordings_date ON recordings(date DESC);
-CREATE INDEX idx_transcriptions_recording_id ON transcriptions(recording_id);
-CREATE INDEX idx_summaries_recording_id ON summaries(recording_id);
-CREATE INDEX idx_reminders_user_id ON reminders(user_id);
-CREATE INDEX idx_reminders_time ON reminders(reminder_time);
+CREATE INDEX IF NOT EXISTS idx_subjects_user_id ON subjects(user_id);
+CREATE INDEX IF NOT EXISTS idx_recordings_user_id ON recordings(user_id);
+CREATE INDEX IF NOT EXISTS idx_recordings_subject_id ON recordings(subject_id);
+CREATE INDEX IF NOT EXISTS idx_recordings_date ON recordings(date DESC);
+CREATE INDEX IF NOT EXISTS idx_transcriptions_recording_id ON transcriptions(recording_id);
+CREATE INDEX IF NOT EXISTS idx_summaries_recording_id ON summaries(recording_id);
+CREATE INDEX IF NOT EXISTS idx_reminders_user_id ON reminders(user_id);
+CREATE INDEX IF NOT EXISTS idx_reminders_time ON reminders(reminder_time);
 
 -- Create updated_at trigger function
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -192,10 +210,12 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
--- Add triggers for updated_at
+-- Add triggers for updated_at (drop first to allow re-runs)
+DROP TRIGGER IF EXISTS update_subjects_updated_at ON subjects;
 CREATE TRIGGER update_subjects_updated_at BEFORE UPDATE ON subjects
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_recordings_updated_at ON recordings;
 CREATE TRIGGER update_recordings_updated_at BEFORE UPDATE ON recordings
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 

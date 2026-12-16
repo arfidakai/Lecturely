@@ -12,7 +12,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const demoEmail = process.env.NEXT_PUBLIC_DEMO_EMAIL;
+  const demoPassword = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +50,25 @@ export default function LoginPage() {
       setGoogleLoading(false);
     }
     // Note: Don't set loading to false here as user will be redirected to Google
+  };
+
+  const handleDemoSignIn = async () => {
+    if (!demoEmail || !demoPassword) return;
+
+    setError("");
+    setDemoLoading(true);
+    try {
+      const { error: demoError } = await signIn(demoEmail, demoPassword);
+      if (demoError) {
+        setError("We couldn't start the demo. Please try again.");
+        return;
+      }
+      router.push("/");
+    } catch {
+      setError("We couldn't start the demo. Please try again.");
+    } finally {
+      setDemoLoading(false);
+    }
   };
 
   return (
@@ -115,7 +137,7 @@ export default function LoginPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={loading || googleLoading}
+              disabled={loading || googleLoading || demoLoading}
               className="w-full bg-purple-600 text-white rounded-2xl py-3 font-medium hover:bg-purple-700 transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? (
@@ -127,6 +149,24 @@ export default function LoginPage() {
                 "Sign In"
               )}
             </button>
+
+            {demoEmail && demoPassword && (
+              <button
+                type="button"
+                onClick={handleDemoSignIn}
+                disabled={loading || googleLoading || demoLoading}
+                className="w-full bg-gray-100 text-gray-700 rounded-2xl py-3 font-medium hover:bg-gray-200 transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {demoLoading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Loading demo...
+                  </>
+                ) : (
+                  "Try Demo"
+                )}
+              </button>
+            )}
           </form>
 
           {/* Divider */}
@@ -142,7 +182,7 @@ export default function LoginPage() {
           {/* Google Sign In Button */}
           <button
             onClick={handleGoogleSignIn}
-            disabled={loading || googleLoading}
+            disabled={loading || googleLoading || demoLoading}
             className="w-full bg-white border-2 border-gray-200 text-gray-700 rounded-2xl py-3 font-medium hover:bg-gray-50 transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 mb-6"
           >
             {googleLoading ? (
