@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthenticatedUser, createAuthenticatedSupabaseClient } from '../../../../lib/auth-helpers';
+import { getAuthenticatedUser, createAuthenticatedSupabaseClient } from '../../../lib/auth-helpers';
 
-export async function GET(request: NextRequest, { params }: { params: { quizId: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ quizId: string }> }) {
   try {
     const user = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const quizId = params.quizId;
+    const { quizId } = await params;
     const supabase = createAuthenticatedSupabaseClient(request);
 
     // Get quiz details

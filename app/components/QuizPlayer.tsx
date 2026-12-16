@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, CheckCircle, XCircle, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { fetchWithAuth } from "../../lib/fetch-with-auth";
+import { fetchWithAuth } from "../lib/fetch-with-auth";
 import toast from "react-hot-toast";
 
 interface QuizOption {
