@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Loader2, Download, Share2 } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
@@ -17,6 +17,7 @@ function AISummaryContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const checkedRecordingId = useRef<string | null>(null);
 
   useEffect(() => {
       if (!recordingId) {
@@ -25,6 +26,8 @@ function AISummaryContent() {
         return;
       }
 
+    if (checkedRecordingId.current === recordingId) return;
+    checkedRecordingId.current = recordingId;
     checkAndGenerateSummary();
   }, [recordingId]);
 

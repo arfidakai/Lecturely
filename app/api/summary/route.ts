@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     for (const chunk of chunks) {
       try {
         const completion = await groq.chat.completions.create({
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-20b',
           messages: [
             {
               role: 'system',
@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
               content: `Ringkas catatan kuliah berikut:\n\n${chunk}`
             }
           ],
+          reasoning_effort: 'low',
           temperature: 0.7,
           max_tokens: 1024,
         });
